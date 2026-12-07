@@ -1,12 +1,83 @@
 import os
 import sys
 import codecs
+import re
 import threading
 import queue
 from traceback import format_exc
 from appPublic.timeUtils import timestampstr
 from appPublic.Singleton import SingletonDecorator
 import inspect
+
+# ---------------------------------------------------------------------------
+# 敏感信息脱敏（T-429 / O-T420-1）
+# 所有日志级别（clientinfo/info/debug/warning/error/exception/critical）在落盘前
+# 统一经过 redact()，因此凡经 appPublic.log 输出的调用点（含各模块 dspy、
+# ahserver 框架异常日志）都被覆盖，无需逐处修改调用方。
+# ---------------------------------------------------------------------------
+REDACT_MASK = '***'
+
+# 敏感键名（键名保留，仅替换值）
+REDACT_KEYS = (
+	'password', 'passwd', 'pass_?word', 'pwd', 'db_?password',
+	'token', 'access_?token', 'refresh_?token', 'id_?token', 'csrf_?token',
+	'secret', 'client_?secret', 'app_?secret',
+	'api_?key', 'apikey', 'secret_?key', 'private_?key', 'auth_?key',
+	'authorization', 'credential', 'passphrase'
+)
+_REDACT_KEY = r'(?i:' + '|'.join(REDACT_KEYS) + r')'
+
+# 1) 引号形式（dict repr / JSON）：'password': '***'  "token":"***"
+_RE_QUOTED = re.compile(
+	r"(?P<kq>['\"])(?P<key>" + _REDACT_KEY + r")(?P=kq)(?P<sep>\s*[:=]\s*)"
+	r"(?P<vq>['\"])(?:\\.|(?!(?P=vq)).)*(?P=vq)", re.S)
+
+# 2) 无引号 kwargs / URL query 形式：password=abc&token=xxx
+_RE_PLAIN = re.compile(
+	r"(?<![A-Za-z0-9_])(?P<key>" + _REDACT_KEY + r")(?![A-Za-z0-9_])(?P<sep>\s*=\s*)"
+	r"(?P<val>[^\s,&;)'\"}\]]+)")
+
+# 3) HTTP 头 Bearer 令牌
+_RE_BEARER = re.compile(r'(?i)(bearer\s+)[A-Za-z0-9._~+/=-]+')
+
+# 快速预筛：不含任何敏感词根则跳过正则，避免给日志路径加开销
+_REDACT_HINTS = ('passw', 'pass_word', 'pwd', 'token', 'secret', 'apikey',
+				 'api_key', 'authorization', 'credential', 'passphrase')
+
+
+def _quoted_sub(m):
+	return "%s%s%s%s%s%s%s" % (m.group('kq'), m.group('key'), m.group('kq'),
+							   m.group('sep'), m.group('vq'), REDACT_MASK, m.group('vq')
+							   )
+
+
+def _plain_sub(m):
+	return "%s%s%s" % (m.group('key'), m.group('sep'), REDACT_MASK)
+
+
+def redact(text):
+	"""把文本中敏感键的值统一替换为 ***（保留键名，长度/结构信息可保留）。
+
+	绝不抛出异常：脱敏失败时退化为对敏感词根做整体打码，宁可少日志不可泄明文。
+	"""
+	try:
+		if not text:
+			return text
+		if not isinstance(text, str):
+			text = str(text)
+		low = text.lower()
+		if not any(h in low for h in _REDACT_HINTS):
+			return text
+		text = _RE_QUOTED.sub(_quoted_sub, text)
+		text = _RE_PLAIN.sub(_plain_sub, text)
+		text = _RE_BEARER.sub(lambda m: m.group(1) + REDACT_MASK, text)
+		return text
+	except Exception:
+		try:
+			return re.sub(_REDACT_KEY, REDACT_MASK, str(text), flags=re.I)
+		except Exception:
+			return '[redact-failed]'
+
 
 def my_function():
     frame_info = inspect.currentframe()
@@ -102,7 +173,7 @@ class MyLogger:
 			'timestamp': timestampstr(),
 			'name': self.name,
 			'levelname': levelname,
-			'message': message,
+			'message': redact(message),
 			'filename': filename,
 			'lineno': lineno
 		}
