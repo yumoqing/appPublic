@@ -28,7 +28,27 @@ async def _rc():
     return _redis
 
 
+def _ns():
+    """应用实例命名空间：取自 config.website.name。
+
+    共享 Redis 上的缓存键原本只有 sc:<module>:<key>，同机多个应用（doit/foms/…）
+    共用同一个 rbac 缓存键，谁先写谁生效——foms 会读到 doit 的权限表，
+    表现为 any 角色明明有 /index.ui 权限却返回 401。未配置 name 时保持旧键
+    （向后兼容，不影响现有应用）。
+    """
+    try:
+        from appPublic.jsonConfig import getConfig
+        website = getattr(getConfig(), 'website', None)
+        name = getattr(website, 'name', None) if website else None
+        return str(name).strip() if name else ''
+    except Exception:
+        return ''
+
+
 def _key(module, k):
+    ns = _ns()
+    if ns:
+        return f"sc:{ns}:{module}:{k}"
     return f"sc:{module}:{k}"
 
 
