@@ -112,7 +112,7 @@ class StreamHttpClient:
 			):
 				yield chunk
 		except TimeoutError as e:
-			debug(f"❌ Direct request failed: {e}, {headers=}, {data=},{params=}")
+			debug(f"❌ Direct request failed: {e}")
 			if not use_socks5_proxy:
 				raise e
 			debug("🧦 Retrying with SOCKS5 proxy...")
@@ -129,7 +129,7 @@ class StreamHttpClient:
 				exception(f"❌ SOCKS5 request also failed: {e2},{format_exc()}")
 				raise e2
 		except ClientConnectionError as e:
-			debug(f"❌ Direct request failed: {e}, {headers=}, {data=},{params=}")
+			debug(f"❌ Direct request failed: {e}")
 			if not use_socks5_proxy:
 				raise e
 			debug("🧦 Retrying with SOCKS5 proxy...")
@@ -146,7 +146,7 @@ class StreamHttpClient:
 				exception(f"❌ SOCKS5 request also failed: {e2},{format_exc()}")
 				raise e2
 		except Exception as e:
-			debug(f"❌ request failed: {e}, {headers=}, {data=},{params=}")
+			debug(f"❌ request failed: {e}")
 			raise e
 
 	async def _request_with_connector(self, method, url,

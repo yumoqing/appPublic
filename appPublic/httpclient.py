@@ -207,7 +207,7 @@ class HttpClient:
 					resp_type=response_type,
 					stream_func=stream_func)
 
-		msg = f'http error({resp.status}, {url=},{params=}, {data=}, {jd=})'
+		msg = f'http error({resp.status}, {url=}, {jd=})'
 		exception(msg)
 		raise HttpError(resp.status, msg)
 
@@ -231,7 +231,7 @@ class HttpClient:
 			async for d in self.response_generator(url, resp):
 				yield d
 			return 
-		msg = f'http error({resp.status}, {url=},{params=}, {data=}, {jd=})'
+		msg = f'http error({resp.status}, {url=}, {jd=})'
 		exception(msg)
 		raise HttpError(resp.status, msg)
 
@@ -275,7 +275,7 @@ class JsonHttpAPI:
 		ns1.update(ns)
 		if headerstmpl:
 			headers = json.loads(self.te.renders(headerstmpl, ns1))
-			info(f'{headers=},{ns=}, {headerstmpl=}')
+			info(f'{headerstmpl=}')
 		params = None
 		if paramstmpl:
 			params = json.loads(self.te.renders(paramstmpl, ns1))
@@ -317,7 +317,7 @@ class JsonHttpAPI:
 		ns1.update(ns)
 		if headerstmpl:
 			headers = json.loads(self.te.renders(headerstmpl, ns1))
-			info(f'{headers=},{ns=}, {headerstmpl=}')
+			info(f'{headerstmpl=}')
 		params = None
 		if paramstmpl:
 			params = json.loads(self.te.renders(paramstmpl, ns1))
@@ -331,7 +331,7 @@ class JsonHttpAPI:
 				data.add_field(k, v)
 			headers['Content-Type'] = 'multipart/form-data'
 			"""
-			info(f'{data=},{ns=}, {headers=}')
+			info('call: sending request')
 		if stream_func:
 			resp = await self.hc.request(url, method=method, headers=headers,
 						stream_func=stream_func,
