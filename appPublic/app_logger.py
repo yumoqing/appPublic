@@ -57,7 +57,7 @@ def warning(*args, **kw):
 	global logger
 	if logger is None:
 		return
-	logger.warning(*aegs, **kw)
+	logger.warning(*args, **kw)
 
 def error(*args, **kw):
 	global logger
@@ -75,7 +75,7 @@ def exception(*args, **kw):
 	global logger
 	if logger is None:
 		return
-	logger.exception(**args, **kw)
+	logger.exception(*args, **kw)
 
 class AppLogger:
 	def __init__(self):

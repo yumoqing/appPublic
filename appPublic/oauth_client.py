@@ -92,7 +92,8 @@ class OAuthClient:
 		mydata =  self.setup_req_data(self.api.data, params)
 		response_type =  RESPONSE_JSON
 		hc = HttpClient()
-		print(f'{url=}, {method=}, {myparams=}, {mydata=}, {myheaders=}')
+		print(f'{url=}, {method=}, params_keys={list(myparams or [])}, '
+			f'data_keys={list(mydata or [])}, header_keys={list(myheaders or [])}')
 		resp_data = None
 		try:
 			resp_data = await hc.request(url, method, response_type=response_type,
