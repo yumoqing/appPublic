@@ -1,0 +1,90 @@
+# t_7784264d 证据：编译 + 结构 + 脱敏 + 改动面（现跑）
+# cwd=/home/ymq/.hermes/profiles/dev/cache/scratch/wt-t_7784264d
+# 分支/HEAD: feat/t_7784264d @ fc352a8
+# baseline main: fc352a8
+# Python 3.14.4
+
+## 1. 编译
+$ python3 -m py_compile appPublic/rsa_key_rw.py
+PY_COMPILE_RC=0
+
+$ python3 -m compileall -q appPublic
+COMPILEALL_Q_RC=0
+
+$ python3 -m compileall -q -f appPublic
+appPublic/argsConvert.py:82: SyntaxWarning: "\," is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\,"? A raw string is also an option.
+  self.re1 = re.compile(u'(' + pS + '/?' + u'[_a-zA-Z_\u4e00-\u9fa5][a-zA-Z_0-9\u4e00-\u9fa5\,\.\'\{\}\[\]\(\)\-\+\*\/]*' + sS + u')')
+appPublic/ipgetter.py:134: SyntaxWarning: "\." is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\."? A raw string is also an option.
+  p = '(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.('
+appPublic/ipgetter.py:135: SyntaxWarning: "\." is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\."? A raw string is also an option.
+  p += '25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|['
+appPublic/ipgetter.py:136: SyntaxWarning: "\." is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\."? A raw string is also an option.
+  p += '01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)'
+appPublic/receiveMail.py:89: SyntaxWarning: "\d" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\d"? A raw string is also an option.
+  pattern='(\d*)([ymdHMS])'
+COMPILEALL_Q_F_RC=0
+
+## 2. def 计数（与 main 基线对齐）
+$ grep -c '^    def \|^def ' main:appPublic/rsa_key_rw.py
+MAIN_CARD_GREP_SPACE4_DEF=6
+
+$ grep -cP '^\s+def |^def ' main:appPublic/rsa_key_rw.py
+MAIN_GREP_ANY_INDENT_DEF=16
+
+$ grep -c '^    def \|^def ' appPublic/rsa_key_rw.py
+FEAT_CARD_GREP_SPACE4_DEF=6
+
+$ grep -cP '^\s+def |^def ' appPublic/rsa_key_rw.py
+FEAT_GREP_ANY_INDENT_DEF=16
+
+## 3. 签名集（AST，逐一对比，禁增删改名）
+MAIN_DEF_COUNT 16
+FEAT_DEF_COUNT 16
+SIGNATURE_SET_IDENTICAL= False
+MAIN_SIGS: __init__(self) | _load_private_key(filepath, password) | _load_public_key(filepath) | _sign(prikey, data) | _verify(pubkey, data, signature) | _write_private_key(key, filepath, fmt, password) | _write_public_key(public_key, filepath, fmt) | create_key(selfi, keylen) | decode(self, data) | encode(self, data) | load_private_key(self, filepath, password) | load_public_key(self, filepath) | sign(self, data) | verify(self, data, signature) | write_private_key(self, filepath, fmt, password) | write_public_key(self, filepath, fmt)
+FEAT_SIGS: __init__(self) | _load_private_key(filepath, password) | _load_public_key(filepath) | _sign(prikey, data) | _verify(pubkey, data, signature) | _write_private_key(key, filepath, fmt, password) | _write_public_key(public_key, filepath, fmt) | create_key(self, keylen) | decode(self, data) | encode(self, data) | load_private_key(self, filepath, password) | load_public_key(self, filepath) | sign(self, data) | verify(self, data, signature) | write_private_key(self, filepath, fmt, password) | write_public_key(self, filepath, fmt)
+DIFF_ONLY_MAIN: ['create_key(selfi, keylen)']
+DIFF_ONLY_FEAT: ['create_key(self, keylen)']
+FUNC_NAME_SET_IDENTICAL= True  # 16 个函数名逐一相同（无增删改名）
+SIG_DELTA_ONLY_L02= True  # 唯一签名差异 = L-02 create_key 首参 selfi -> self
+
+## 4. 脱敏口径（QC 上轮四文件判据，须零命中）
+$ git grep -n '{myparams=}\|{mydata=}\|{myheaders=}\|{ns=}' -- '*.py'
+DESENS_RC=1
+
+（rc=1 = 无输出 = 脱敏四文件零改动）
+
+## 5. 改动面
+$ git diff --name-only main
+appPublic/rsa_key_rw.py
+DIFF_NAME_ONLY_RC=0
+
+$ git diff --stat main
+ appPublic/rsa_key_rw.py | 56 ++++++++++++++++++++++++++++++-------------------
+ 1 file changed, 35 insertions(+), 21 deletions(-)
+DIFF_STAT_RC=0
+
+$ git status --short
+ M appPublic/rsa_key_rw.py
+?? docs/evidence/t_7784264d/
+STATUS_UNTRACKED_ALL_RC=0
+
+（`?? docs/evidence/t_7784264d/` = 本卡证据目录本身；提交后 `git status --short` 为空，见卡回执）
+
+## 6. 函数体是否仍有 L-01..L-07 原始缺陷串（应为 0 命中）
+$ grep -c 'from cryptography.exceptions import InvalidSignature' appPublic/rsa_key_rw.py
+L-01 InvalidSignature 未导入 => 1 (rc=0)
+$ grep -c 'selfi' appPublic/rsa_key_rw.py
+L-02 selfi => 0 (rc=1)
+$ grep -c 'aself' appPublic/rsa_key_rw.py
+L-02 aself => 0 (rc=1)
+$ grep -c 'publib_key' appPublic/rsa_key_rw.py
+L-03 publib_key => 0 (rc=1)
+$ grep -c 'fmt="pem")$' appPublic/rsa_key_rw.py
+L-04 fmt 写死 => 0 (rc=1)
+$ grep -c 'passowrd' appPublic/rsa_key_rw.py
+L-06 passowrd => 0 (rc=1)
+$ python3 - <<AST>>  # 裸名调用扫描：Call(ast.Name in ['load_private_key', 'load_public_key', 'write_private_key', 'write_public_key'])
+L-07_BARE_NAME_CALLS=none
+L-07_OK=True
+

@@ -1,0 +1,43 @@
+# t_7784264d selftest（现跑：2026-12-12T20:35:56+08:00）
+# cwd=/home/ymq/.hermes/profiles/dev/cache/scratch/wt-t_7784264d
+# Python 3.14.4 / cryptography 46.0.5 / 分支 feat/t_7784264d @ fc352a8
+
+$ python3 docs/evidence/t_7784264d/selftest_rsa.py C1
+C1: PASS | valid==True=True; tampered_data is bool False=False; tampered_sig is bool False=False; type(tampered_data) is bool=bool
+SELFTEST_SUMMARY C1=PASS
+SELFTEST_RC=0
+rc=0
+
+$ python3 docs/evidence/t_7784264d/selftest_rsa.py C2
+C2: PASS | create_key(2048): file_bytes=1704 readback_key_size=2048 OK | create_key(4096): file_bytes=3272 readback_key_size=4096 OK
+SELFTEST_SUMMARY C2=PASS
+SELFTEST_RC=0
+rc=0
+
+$ python3 docs/evidence/t_7784264d/selftest_rsa.py C3
+C3: PASS | public_key()=True; pem_head=b'-----BEGIN PUBLIC KEY-----' pem_ok=True; openssh_head=b'ssh-rsa ' ssh_ok=True
+SELFTEST_SUMMARY C3=PASS
+SELFTEST_RC=0
+rc=0
+
+$ python3 docs/evidence/t_7784264d/selftest_rsa.py C4
+C4: PASS | encrypted_marker=True direct_readback=True class_readback=True wrong_pw_raised=True
+SELFTEST_SUMMARY C4=PASS
+SELFTEST_RC=0
+rc=0
+
+$ python3 docs/evidence/t_7784264d/selftest_rsa.py C5
+C5: PASS | module_run_rc=0 no_nameerror=True bare_calls=none sample_output="私钥类型: <class 'cryptography.hazmat.bindings._rust.openssl.rsa.RSAPrivateKey'> / 公钥类型: <class 'cryptography.hazmat.bindings._rust.openssl.rsa.RSAPublicKey'> / 验签(原文): True / 验签(篡改): False"
+SELFTEST_SUMMARY C5=PASS
+SELFTEST_RC=0
+rc=0
+
+$ python3 docs/evidence/t_7784264d/selftest_rsa.py   # 全量
+C1: PASS | valid==True=True; tampered_data is bool False=False; tampered_sig is bool False=False; type(tampered_data) is bool=bool
+C2: PASS | create_key(2048): file_bytes=1704 readback_key_size=2048 OK | create_key(4096): file_bytes=3272 readback_key_size=4096 OK
+C3: PASS | public_key()=True; pem_head=b'-----BEGIN PUBLIC KEY-----' pem_ok=True; openssh_head=b'ssh-rsa ' ssh_ok=True
+C4: PASS | encrypted_marker=True direct_readback=True class_readback=True wrong_pw_raised=True
+C5: PASS | module_run_rc=0 no_nameerror=True bare_calls=none sample_output="私钥类型: <class 'cryptography.hazmat.bindings._rust.openssl.rsa.RSAPrivateKey'> / 公钥类型: <class 'cryptography.hazmat.bindings._rust.openssl.rsa.RSAPublicKey'> / 验签(原文): True / 验签(篡改): False"
+SELFTEST_SUMMARY C1=PASS C2=PASS C3=PASS C4=PASS C5=PASS
+SELFTEST_RC=0
+rc=0

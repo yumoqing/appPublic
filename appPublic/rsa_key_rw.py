@@ -4,6 +4,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.backends import default_backend
+from cryptography.exceptions import InvalidSignature
 
 def _load_private_key(filepath: str, password: bytes = None):
     with open(filepath, "rb") as key_file:
@@ -98,8 +99,8 @@ class RSAer:
 		self.prikey = None
 		self.pubkey = None
 		
-	def create_key(selfi, keylen=2048):
-		aself.prikey = rsa.generate_private_key(
+	def create_key(self, keylen=2048):
+		self.prikey = rsa.generate_private_key(
 			public_exponent=65537,
 			key_size=keylen
 		)
@@ -108,17 +109,17 @@ class RSAer:
 		if self.prikey is None:
 			raise Exception('private key is None')
 
-		write_private_key(self.prikey, filepath, fmt=fmt, password=password)
+		_write_private_key(self.prikey, filepath, fmt=fmt, password=password)
 	
 	def write_public_key(self, filepath, fmt="pem"):
 		if self.prikey is None:
 			raise Exception('private key is None')
 		if self.pubkey is None:
-			self.pubkey = self.prikey.publib_key()
-		_write_public_key(self.pubkey, filepath, fmt="pem")
+			self.pubkey = self.prikey.public_key()
+		_write_public_key(self.pubkey, filepath, fmt=fmt)
 
 	def load_private_key(self, filepath, password=None):
-		self.prikey = _load_private_key(filepath, passowrd=password)
+		self.prikey = _load_private_key(filepath, password=password)
 	
 	def load_public_key(self, filepath):
 		self.pubkey = _load_public_key(filepath)
@@ -139,19 +140,32 @@ class RSAer:
 		return _verify(self.pubkey, data, signature)
 
 if __name__ == '__main__':
-	# 示例：加载私钥和公钥
-	private_key = load_private_key("path/to/private_key.pem", password=None)  # password 可为 b"your_passphrase"
-	public_key = load_public_key("path/to/public_key.pub")
+	# 示例（真实流程，均走模块内真名 `_load_*` / `_write_*`，落盘仅在临时目录）：
+	# 生成密钥 -> 写私钥(带 password)/公钥 -> 签名/验签 -> 回读私钥再导出公钥
+	import os
+	import tempfile
 
-	print("私钥类型:", type(private_key))
-	print("公钥类型:", type(public_key))
+	with tempfile.TemporaryDirectory(prefix="rsa_key_rw_demo_") as tmpdir:
+		pri_path = os.path.join(tmpdir, "private_key.pem")
+		pub_path = os.path.join(tmpdir, "public_key.pub")
+		passphrase = b"your_passphrase"
 
-	# key 是一个 RSAPrivateKey 对象（如从 load_private_key 返回）
-	write_private_key(key, "private_pkcs8.pem", fmt="pkcs8")
-	write_private_key(key, "private_pkcs1.pem", fmt="pkcs1")
-	write_private_key(key, "private_openssh", fmt="openssh")
+		rsaer = RSAer()
+		rsaer.create_key(2048)
+		rsaer.write_private_key(pri_path, fmt="pkcs1", password=passphrase)
+		rsaer.write_public_key(pub_path, fmt="pem")
 
-	# public_key 是一个 RSAPublicKey 对象
-	write_public_key(public_key, "public.pem", fmt="pem")
-	write_public_key(public_key, "id_rsa.pub", fmt="openssh")
+		print("私钥类型:", type(rsaer.prikey))
+		print("公钥类型:", type(rsaer.pubkey))
+
+		signature = rsaer.sign(b"hello appPublic")
+		print("验签(原文):", rsaer.verify(b"hello appPublic", signature))
+		print("验签(篡改):", rsaer.verify(b"hello appPublic!", signature))
+
+		# 私钥带 password 回读，再导出公钥（pem 与 openssh 两档）
+		reader = RSAer()
+		reader.load_private_key(pri_path, password=passphrase)
+		print("私钥回读类型:", type(reader.prikey))
+		reader.write_public_key(os.path.join(tmpdir, "public_from_private.pem"), fmt="pem")
+		reader.write_public_key(os.path.join(tmpdir, "id_rsa.pub"), fmt="openssh")
 
