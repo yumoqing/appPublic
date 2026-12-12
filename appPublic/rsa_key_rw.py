@@ -71,10 +71,10 @@ def _write_private_key(key, filepath, fmt="pkcs8", password: bytes = None):
 
 
 def _sign(prikey, data):
-	"""
-	use prikey to sign bytes type data
-	"""
-	 signature = prikey.sign(
+    """
+    use prikey to sign bytes type data
+    """
+    signature = prikey.sign(
         data,
         padding.PKCS1v15(),  # 或者使用 PSS
         hashes.SHA256()
@@ -82,7 +82,7 @@ def _sign(prikey, data):
     return signature
 
 def _verify(pubkey, data, signature):
-	try:
+    try:
         pubkey.verify(
             signature,
             data,
@@ -114,7 +114,7 @@ class RSAer:
 		if self.prikey is None:
 			raise Exception('private key is None')
 		if self.pubkey is None:
-		self.pubkey = self.prikey.publib_key()
+			self.pubkey = self.prikey.publib_key()
 		_write_public_key(self.pubkey, filepath, fmt="pem")
 
 	def load_private_key(self, filepath, password=None):
@@ -124,7 +124,13 @@ class RSAer:
 		self.pubkey = _load_public_key(filepath)
 	
 	def encode(self, data):
+		# TODO(t_42eeaa36): 原文件此方法体完全缺失，方法语义无法确定（公钥加密或
+		# padding 约定未定）；按最小可编译处理，实现待单独卡。
+		raise NotImplementedError("RSAer.encode not implemented (method body absent)")
+
 	def decode(self, data):
+		# TODO(t_42eeaa36): 同上，方法体缺失，私钥解密实现待单独卡。
+		raise NotImplementedError("RSAer.decode not implemented (method body absent)")
 		
 	def sign(self, data):
 		return _sign(self.prikey, data)

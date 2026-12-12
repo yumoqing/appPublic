@@ -1,0 +1,50 @@
+# t_42eeaa36 OBS-01  rsa_key_rw.py 编译证据
+
+branch = feat/t_42eeaa36   base = origin/main 4a99c45431fd5514ea84382064575a5cbe3fccb3
+文件 = appPublic/rsa_key_rw.py（CRLF 行尾；类体 tab 缩进，顶层函数 4 空格）
+机器 = 本机 Linux 7.0.0-44-generic
+
+## 0. 环境
+
+$ python3 -V
+Python 3.14.4
+
+## 1. 改前（在 feat/t_42eeaa36 = origin/main 树上现跑，未改动前）
+
+=== BEFORE ===
+$ python3 -m py_compile appPublic/rsa_key_rw.py
+Sorry: IndentationError: unexpected indent (rsa_key_rw.py, line 77)RC=1
+
+$ git grep -c "def " origin/main -- appPublic/rsa_key_rw.py
+origin/main:appPublic/rsa_key_rw.py:16
+
+## 2. 改后（同一命令，现跑）
+
+$ python3 -m py_compile appPublic/rsa_key_rw.py
+PYCOMPILE_RC=0
+
+$ python3 -m compileall -q appPublic
+COMPILEALL_RC=0
+（stdout+stderr 共 0 行：appPublic 包内没有其他既有/他人语法错误，故无「不属本卡」的文件:行可列）
+
+$ git grep -c "def " -- appPublic/rsa_key_rw.py
+appPublic/rsa_key_rw.py:16
+
+def 数：改前 16 / 改后 16（一致；未增删函数、未改任何签名）
+
+## 3. 语义冒烟（证明被修的两个函数仍真能干活，不是靠删代码过编译）
+
+$ python3 <scratch>/smoke_rsa.py     # 真实 RSA-2048 密钥，_sign 签名 + _verify 验签
+sign_ok True 256
+verify_valid True
+RSAer_instantiable True
+SMOKE_RC=0
+
+## 4. 本次改动清单（4 处，全部为「编译必需」，无格式化、无脱敏、无签名变更）
+
+1. L74-77 `_sign`：docstring 三行用 1 个 tab，首句 `signature = ...` 为 TAB+SPACE（比 docstring 深 1 列）⇒ IndentationError；整块统一为 4 空格，与文件其他顶层函数（L8-71）一致。
+2. L85 `_verify`：`try:` 用 1 个 tab（列 8），其 body/except 用 4/8 空格 ⇒ 混合缩进；`try:` 改 4 空格。
+3. L117 `write_public_key`：`if self.pubkey is None:` 的 body 未加深（仍 2 tab）⇒ IndentationError；改 3 tab，与同函数其他 if body 一致。
+4. L126-127 `encode` / `decode`：方法体整块缺失（残留半截代码）⇒ 按卡面「最小可编译 + TODO」处理：body 只放 TODO 注释 + `raise NotImplementedError`，签名一字未动。
+
+git diff --stat：`appPublic/rsa_key_rw.py | 18 ++++++++++++------`（12 insertions, 6 deletions），仅此 1 个 .py 文件。
